@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WHV 462 Ballot Simulator</title>
+<style>
+:root{color-scheme:dark;--bg:#071b2b;--panel:#102b40;--muted:#a9bdca;--line:#29465a;--gold:#f4c95d;--green:#75d6a0;--red:#ff8585}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:22px;display:grid;place-items:center;background:radial-gradient(ellipse at top,#16435a,#071b2b 65%);font-family:Arial, sans-serif;color:#f5f8fa}
+main{width:min(100%,560px)}.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 20px 60px #0006}
+.flag{text-align:center;font-size:42px}.tag{text-align:center;color:var(--gold);font-weight:bold;letter-spacing:2px;font-size:12px;margin:8px 0}
+h1{text-align:center;margin:8px 0;font-size:30px}.sub{text-align:center;color:var(--muted);font-size:14px;margin:0 0 24px}
+label{display:block;font-size:13px;font-weight:bold;margin:16px 0 7px}
+input{width:100%;padding:13px;border:1px solid var(--line);border-radius:11px;background:#081e2e;color:white;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:20px 0}
+.stat{background:#081e2e;border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat small{display:block;color:var(--muted);font-size:11px}.stat b{display:block;margin-top:5px;font-size:17px}
+button{width:100%;padding:15px;border:0;border-radius:12px;background:var(--gold);color:#182433;font-weight:800;font-size:15px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}.again{background:transparent;border:1px solid var(--line);color:white;margin-top:10px}
+#result{display:none;text-align:center;margin-top:20px;padding:22px;background:#081e2e;border:1px solid var(--line);border-radius:15px}
+#result.visible{display:block}.symbol{font-size:40px}.resultTitle{font-size:30px;font-weight:900;margin:8px 0}.won{color:var(--green)}.lost{color:var(--red)}
+.note{text-align:center;color:var(--muted);font-size:11px;line-height:1.5;margin:20px 0 0}
+@media(max-width:430px){.card{padding:19px}.stats{grid-template-columns:1fr}.stat{display:flex;justify-content:space-between;align-items:center}.stat b{margin:0}}
+</style>
+</head>
+<body>
+<main><section class="card">
+<div class="flag">🇦🇺</div><div class="tag">INDONESIA • SUBCLASS 462</div>
+<h1>WHV Ballot Simulator</h1><p class="sub">Simulasi pengundian Work and Holiday Visa Australia</p>
+<label for="participant">Nama lengkap peserta</label>
+<input id="participant" value="Iqbal Agna Lubis" maxlength="80" placeholder="Masukkan nama">
+<label for="total">Total peserta simulasi</label>
+<input id="total" type="number" min="1" max="10000000" step="1" value="10000">
+<label for="quota">Jumlah peserta yang dipilih</label>
+<input id="quota" type="number" min="1" max="10000000" step="1" value="500">
+<div class="stats">
+<div class="stat"><small>Peluang terpilih</small><b id="chance">5.00%</b></div>
+<div class="stat"><small>Total peserta</small><b id="totalText">10.000</b></div>
+<div class="stat"><small>Slot terpilih</small><b id="quotaText">500</b></div>
+</div>
+<button id="draw" type="button">🎲 MULAI UNDIAN</button>
+<div id="result" aria-live="polite">
+<div class="symbol" id="symbol"></div><div class="resultTitle" id="title"></div>
+<p id="description"></p><p id="ticket"></p>
+<button class="again" id="redraw" type="button">Undi ulang</button>
+</div>
+<p class="note">Ini hanya simulasi hiburan dengan nomor acak, bukan sistem resmi Department of Home Affairs, bukan prediksi peluang aktual, dan tidak memengaruhi aplikasi WHV.</p>
+</section></main>
+<script>
+(function(){
+ const el=id=>document.getElementById(id);
+ const fmt=n=>Number(n).toLocaleString('id-ID');
+ function read(){
+   const total=Number(el('total').value), quota=Number(el('quota').value);
+   const valid=Number.isSafeInteger(total)&&Number.isSafeInteger(quota)&&total>=1&&total<=10000000&&quota>=1&&quota<=total;
+   return {total,quota,valid};
+ }
+ function refresh(){
+   const v=read();
+   el('chance').textContent=v.valid?(v.quota/v.total*100).toFixed(2)+'%':'—';
+   el('totalText').textContent=v.valid?fmt(v.total):'—';
+   el('quotaText').textContent=v.valid?fmt(v.quota):'—';
+   el('draw').disabled=!v.valid||!el('participant').value.trim();
+ }
+ function runDraw(){
+   const v=read(), name=el('participant').value.trim();
+   if(!v.valid){alert('Periksa kembali jumlah peserta dan kuota. Kuota harus minimal 1 dan tidak boleh melebihi total peserta.');return;}
+   if(!name){alert('Masukkan nama peserta terlebih dahulu.');el('participant').focus();return;}
+   const number=Math.floor(Math.random()*v.total)+1;
+   const selected=number<=v.quota;
+   el('result').style.display='block';
+   el('result').className='visible';
+   el('symbol').textContent=selected?'🎉':'📩';
+   el('title').textContent=selected?'SELECTED':'NOT SELECTED';
+   el('title').className='resultTitle '+(selected?'won':'lost');
+   el('description').textContent=selected?'Selamat, '+name+'! Nomor undianmu masuk dalam kelompok peserta terpilih pada simulasi ini.':'Belum terpilih kali ini, '+name+'. Nomor undianmu berada di luar kelompok terpilih pada simulasi ini.';
+   el('ticket').textContent='Nomor undian simulasi: '+fmt(number)+' dari '+fmt(v.total);
+   el('result').scrollIntoView({behavior:'smooth',block:'nearest'});
+ }
+ ['participant','total','quota'].forEach(id=>el(id).addEventListener('input',refresh));
+ el('draw').addEventListener('click',runDraw);
+ el('redraw').addEventListener('click',runDraw);
+ refresh();
+})();
+</script>
+</body></html>
